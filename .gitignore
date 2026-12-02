@@ -7,6 +7,9 @@ data/model_save/
 # Cliente de Minecraft (no se redistribuye)
 *.jar
 
+# Material de la cátedra: queda en local, no se republica (ver AGENTS.md)
+docs/Trabajo Práctico Integrador*.pdf
+
 # Python
 __pycache__/
 *.py[cod]

@@ -9,8 +9,12 @@ explica **cómo se trabaja sobre él** y **qué no hay que romper**.
 ## 1. Contexto académico
 
 Trabajo Práctico Integrador de **Redes Neuronales Profundas**, Ingeniería en Sistemas de
-Información, UTN Facultad Regional Mendoza. La consigna completa está en [`docs/`](docs/), en el PDF
-`Trabajo Práctico Integrador - Red Neuronal con Aplicación Web (1).pdf`.
+Información, UTN Facultad Regional Mendoza.
+
+La consigna completa es material de la cátedra y **no se versiona**: el PDF
+`Trabajo Práctico Integrador - Red Neuronal con Aplicación Web (1).pdf` se guarda en `docs/` en local
+y está en `.gitignore`. Pedírselo al grupo o a la cátedra si no lo tenés. Lo que sigue resume los
+requisitos que impone.
 
 El componente inteligente es un **Variational Autoencoder condicional (CVAE)** que genera texturas
 de Minecraft de 16x16 RGBA.
@@ -76,6 +80,7 @@ links.
 **Reglas:**
 
 - No commitear PNG del juego, JARs, tensores ni checkpoints.
+- Tampoco material de la cátedra (la consigna en PDF): se usa en local, no se republica.
 - No subir el dataset a un release, a un drive público ni a Hugging Face.
 - Si hace falta mostrar muestras (informe, presentación, README), usar **capturas o grillas generadas
   por el modelo**, no volcados del dataset.
