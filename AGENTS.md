@@ -230,7 +230,9 @@ Después, **los pasos 2 y 4 los puede generar y ejecutar un agente solo**, sin i
 y no dependen de Colab.
 
 ```bash
-jupytext --to notebook --execute --output notebooks/02_preprocess_and_dataset.ipynb          dev/02_preprocess_and_dataset.py
+jupytext --to notebook --execute \
+         --output notebooks/02_preprocess_and_dataset.ipynb \
+         dev/02_preprocess_and_dataset.py
 ```
 
 Eso deja el notebook con outputs reales. En Windows escupe por stderr un warning de `zmq` sobre el
