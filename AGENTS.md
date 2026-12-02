@@ -50,7 +50,8 @@ dev/        Pipeline de entrenamiento, 5 pasos numerados. Los scripts sin númer
 notebooks/  Versión notebook de cada paso (entregables de la cátedra).
 prod/       App Streamlit desplegable. Es lo único que necesita el deploy.
 data/       Todo lo que genera el pipeline. NO se versiona (ver la sección 3).
-docs/       Consigna del TP y documentación del dataset.
+docs/       Documentación del dataset. La consigna del TP va acá en local, ignorada
+            por git (ver la sección 1).
 ```
 
 ---
