@@ -1,9 +1,11 @@
-# Carpetas pesadas dentro de data/
-data/model_save/
+# Dataset generado por el paso 1 y artefactos pesados dentro de data/
+data/*-con-mobs/
+data/*-vae/
 data/tensors/
-data/raw/
-data/textures/
-data/dataset.npz
+data/model_save/
+
+# Cliente de Minecraft (no se redistribuye)
+*.jar
 
 # Python
 __pycache__/
@@ -15,6 +17,7 @@ build/
 
 # Entornos virtuales
 venv/
+.venv/
 .env/
 env/
 

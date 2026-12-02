@@ -9,7 +9,7 @@ torchvision==0.20.1+cpu
 
 # Data processing
 numpy==1.26.4
-pillow==11.0.0
+Pillow==12.3.0
 
 # Plotting
 matplotlib==3.9.3

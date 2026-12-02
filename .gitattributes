@@ -1,2 +1,1 @@
 prod/model_files/** filter=lfs diff=lfs merge=lfs -text
-data/dataset.npz filter=lfs diff=lfs merge=lfs -text

@@ -1,8 +1,13 @@
+# Paso 1 — obtención del dataset (obtener_dataset.py, preparar_dataset_vae.py,
+# mob_heads.py). Lo demás que usan esos scripts es librería estándar:
+# argparse, csv, hashlib, io, json, os, shutil, tempfile, urllib, zipfile.
+Pillow==12.3.0
+
+# Pasos 2 a 5 — preprocesamiento, entrenamiento y evaluación del CVAE
 torch==2.5.1
 torchvision==0.20.1
-pandas==2.2.3
 numpy==1.26.4
-pillow==11.0.0
+pandas==2.2.3
 scikit-learn==1.6.0
 matplotlib==3.9.3
 seaborn==0.13.2

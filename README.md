@@ -11,20 +11,45 @@ Trabajo Práctico Integrador — Redes Neuronales Profundas · UTN Facultad Regi
 Generar texturas de Minecraft mediante un Variational Autoencoder condicional para la materia
 Redes Neuronales Profundas de la UTN FRM.
 
-El modelo aprende la distribución latente de las texturas originales del juego (bloques e ítems de
-16x16 píxeles) y, condicionado por la categoría de la textura, permite **muestrear texturas nuevas**
-que no existen en el dataset original pero mantienen el estilo visual de Minecraft.
+El modelo aprende la distribución latente de las texturas originales del juego (bloques y caras de
+mobs de 16x16 píxeles RGBA) y, condicionado por atributos de la textura, permite **muestrear
+texturas nuevas** que no existen en el dataset original pero mantienen el estilo visual de Minecraft.
 
 A diferencia de un autoencoder clásico, el VAE aprende un espacio latente continuo y regularizado
 (vía el término KL), lo que habilita:
 
-- **Generación condicional:** pedirle al decoder una textura de una categoría concreta (piedra,
-  madera, hoja, mineral, etc.) a partir de ruido muestreado del prior.
+- **Generación condicional:** pedirle al decoder una textura con atributos concretos (color medio,
+  rostro, patrón de ladrillos o de tablas) a partir de ruido muestreado del prior.
 - **Interpolación:** recorrer el espacio latente entre dos texturas y obtener transiciones suaves.
 - **Reconstrucción:** comprimir una textura existente y reconstruirla desde su representación latente.
 
-El entregable incluye el pipeline de entrenamiento reproducible y una aplicación web para
-interactuar con el modelo entrenado.
+El entregable incluye el pipeline reproducible —desde la extracción de las texturas del cliente del
+juego hasta el modelo entrenado— y una aplicación web para interactuar con el modelo.
+
+---
+
+## El dataset
+
+Las muestras son PNG RGBA de 16x16 extraídos del cliente de **Minecraft Java Edition 1.21.4**:
+texturas de bloques y recortes frontales de cabezas de mobs. Los PNG se obtienen **localmente** del
+cliente del juego, de acuerdo con las condiciones de distribución de Mojang, por lo que el dataset
+no se versiona en este repo: se regenera con el paso 1.
+
+Cada muestra conserva las etiquetas de su bloque o mob de referencia, su partición
+(entrenamiento / validación / prueba) y el hash SHA-256 de sus píxeles. Los atributos que sirven
+como **condición del VAE** son:
+
+| Atributo | Descripción |
+|---|---|
+| `mean_rgb` | Color medio ponderado por alfa, tres valores de 0 a 255 (dividir por 255 para usarlo en 0–1) |
+| `is_head` | Recortes de cabezas de mobs y caras de bloques con un rostro central visible |
+| `is_brick` | Caras de ladrillos con juntas en hiladas (incluye agrietados y con musgo) |
+| `is_planks` | Texturas de la familia de tablas (incluida la de bambú) |
+
+> Proyecto académico independiente. Minecraft es una marca de sus titulares. Proyecto no oficial,
+> sin afiliación ni aprobación de Mojang o Microsoft.
+> [EULA de Minecraft](https://www.minecraft.net/en-us/eula) ·
+> [Directrices de uso](https://www.minecraft.net/en-us/usage-guidelines)
 
 ---
 
@@ -34,8 +59,11 @@ interactuar con el modelo entrenado.
 texturas-minecraft-vae/
 │
 ├── dev/                            # Pipeline de entrenamiento (scripts Python)
-│   ├── 01_download_and_extract.py      # Extrae las texturas desde los assets de Minecraft
-│   ├── 02_preprocess_and_dataset.py    # Normaliza a 16x16 RGBA, etiqueta condiciones, genera tensores
+│   ├── 01_download_and_extract.py      # Paso 1: orquesta la extracción del dataset
+│   │   ├── obtener_dataset.py          #   extrae bloques y caras de mobs del cliente
+│   │   ├── mob_heads.py                #   recortes frontales de cabezas de mobs
+│   │   └── preparar_dataset_vae.py     #   deduplica, reetiqueta y arma la edición final
+│   ├── 02_preprocess_and_dataset.py    # Tensores de imagen + vectores de condición
 │   ├── 03_train_cvae.py                # Entrenamiento del Conditional VAE
 │   ├── 04_evaluate_model.py            # Métricas, muestreo del latente y grillas generadas
 │   ├── 05_export_model.py              # Exporta el modelo entrenado a prod/model_files/
@@ -50,14 +78,61 @@ texturas-minecraft-vae/
 │   └── requirements.txt                # Dependencias de producción
 │
 ├── data/                           # Datos generados por el pipeline (no versionados en git)
-│   ├── textures/                       # Texturas crudas extraídas de los assets
-│   ├── dataset.npz                     # Dataset consolidado (imágenes + etiquetas)
+│   ├── 1.21.4-con-mobs/                # Edición RGBA cruda recién extraída
+│   ├── 1.21.4-vae/                     # Edición final: textures/, nodes.jsonl,
+│   │                                   #   node_labels.csv, manifest.json
 │   ├── tensors/                        # TensorDatasets para PyTorch
 │   ├── model_save/                     # Checkpoint del modelo tras el entrenamiento
 │   └── results/                        # Métricas y gráficos de evaluación
 │
 └── docs/                           # Documentación del proyecto (informe y presentación)
 ```
+
+---
+
+## Cómo reproducir el pipeline
+
+### 1. Instalar dependencias
+
+Requiere Python 3.11 o posterior.
+
+```bash
+cd dev
+pip install -r requirements.txt
+```
+
+### 2. Generar el dataset (paso 1)
+
+```bash
+# Descargando el cliente oficial
+python 01_download_and_extract.py --download
+
+# O usando un JAR de Java Edition 1.21.4 que ya tengas
+python 01_download_and_extract.py --jar "ruta/al/1.21.4.jar"
+```
+
+Sin `--download` ni `--jar` se busca el JAR ya instalado en `.minecraft`. El script deja la edición
+cruda en `data/1.21.4-con-mobs/` y la edición final para el VAE en `data/1.21.4-vae/`. Si la cruda
+ya existe se saltea la extracción y corre solo la preparación.
+
+Los dos scripts subyacentes también se pueden ejecutar por separado, con sus propios destinos:
+
+```bash
+python obtener_dataset.py --download --expanded --reserve-demo --mob-heads --out ../data/1.21.4-con-mobs
+python preparar_dataset_vae.py --source ../data/1.21.4-con-mobs --out ../data/1.21.4-vae
+```
+
+### 3. Entrenar y evaluar (pasos 2 a 5)
+
+```bash
+# Desde la carpeta dev/
+python 02_preprocess_and_dataset.py   # Tensores de imagen y de condición
+python 03_train_cvae.py               # Entrena el CVAE
+python 04_evaluate_model.py           # Evalúa y guarda métricas y muestras
+python 05_export_model.py             # Copia el modelo a prod/model_files/
+```
+
+Cada paso puede ejecutarse también como notebook desde `notebooks/`.
 
 ---
 
@@ -75,42 +150,20 @@ La app queda disponible en `http://localhost:8501`.
 
 ---
 
-## Cómo reproducir el entrenamiento
-
-### 1. Instalar dependencias
-
-```bash
-cd dev
-pip install -r requirements.txt
-```
-
-### 2. Ejecutar el pipeline
-
-```bash
-# Desde la carpeta dev/
-python 01_download_and_extract.py     # Extrae las texturas de los assets
-python 02_preprocess_and_dataset.py   # Preprocesa y genera los TensorDatasets
-python 03_train_cvae.py               # Entrena el CVAE
-python 04_evaluate_model.py           # Evalúa y guarda métricas y muestras
-python 05_export_model.py             # Copia el modelo a prod/model_files/
-```
-
-Cada script puede ejecutarse también como notebook desde `notebooks/`.
-
----
-
 ## Tecnologías
 
 | Componente | Tecnología |
 |---|---|
 | Modelo | Variational Autoencoder condicional (CVAE) convolucional |
 | Framework de entrenamiento | PyTorch 2.5 |
+| Extracción del dataset | Pillow 12.3 + librería estándar (`zipfile`, `hashlib`, `json`) |
 | Interfaz web | Streamlit 1.41 |
-| Dataset | Texturas de bloques e ítems de Minecraft (16x16 RGBA) |
+| Dataset | Texturas de bloques y caras de mobs de Minecraft Java Edition 1.21.4 (16x16 RGBA) |
 
 ---
 
 ## Estado
 
-🚧 Proyecto en desarrollo. Los scripts de `dev/` y la app de `prod/` están como esqueleto;
-las métricas y resultados se completan a medida que avanza el entrenamiento.
+🚧 Proyecto en desarrollo. El paso 1 (obtención del dataset) está completo y funcional; los pasos 2
+a 5 y la app de `prod/` están como esqueleto. Las métricas y resultados se completan a medida que
+avanza el entrenamiento.
