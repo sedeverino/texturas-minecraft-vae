@@ -4,6 +4,9 @@ Generación de texturas de Minecraft mediante un **Variational Autoencoder condi
 
 Trabajo Práctico Integrador — Redes Neuronales Profundas · UTN Facultad Regional Mendoza
 
+> ¿Vas a trabajar sobre el repo? Leé primero **[AGENTS.md](AGENTS.md)**: restricciones del dataset,
+> pipeline de reproducción y convenciones del proyecto.
+
 ---
 
 ## Objetivo del proyecto
@@ -88,6 +91,8 @@ texturas-minecraft-vae/
 │   ├── tensors/                        # TensorDatasets para PyTorch
 │   ├── model_save/                     # Checkpoint del modelo tras el entrenamiento
 │   └── results/                        # Métricas y gráficos de evaluación
+│
+├── AGENTS.md                       # Guía y restricciones para trabajar sobre el repo
 │
 └── docs/                           # Documentación del proyecto
     ├── PLAN_DATASET.md                 # Reglas de extracción, deduplicación y etiquetado
