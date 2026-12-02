@@ -1,0 +1,32 @@
+# Carpetas pesadas dentro de data/
+data/model_save/
+data/tensors/
+data/raw/
+data/textures/
+data/dataset.npz
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Entornos virtuales
+venv/
+.env/
+env/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter (si se crean notebooks temporales)
+.ipynb_checkpoints/
