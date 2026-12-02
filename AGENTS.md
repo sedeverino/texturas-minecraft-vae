@@ -157,7 +157,159 @@ de una misma especie de mob están agrupadas a propósito para que no haya fuga 
 
 ---
 
-## 5. Convenciones al modificar el repo
+## 5. Flujo de trabajo
+
+**Se trabaja solo sobre `main`.** No hay ramas de feature ni pull requests: para un TP de cuatro
+semanas con un grupo chico, el control de ramas es ceremonia que no paga. Lo que sí importa:
+
+- **`git pull --rebase` antes de pushear.** Varias personas sobre la misma rama chocan seguido; con
+  rebase el historial queda lineal en vez de lleno de merges automáticos.
+- **El reparto de carpetas es estricto.** Todo el pipeline, de la extracción a la exportación del
+  modelo, vive en `dev/`. En `prod/` solo va lo necesario para desplegar la app de Streamlit. Nada de
+  entrenar, evaluar o preprocesar desde `prod/`.
+- **El modelo exportado es el único puente `dev/` → `prod/`**, y es un binario en LFS. Re-exportarlo
+  solo justo antes de desplegar, no en cada corrida de entrenamiento: si dos personas exportan a la
+  vez sobre `main`, el conflicto es feo de resolver.
+
+### Los scripts son la fuente de verdad
+
+**Se edita el `.py`. El notebook se genera a partir del script, nunca al revés.** Un `.ipynb` es JSON
+con metadata por celda: con todo el grupo pusheando a `main` sin PRs, sus conflictos son de los que
+se resuelven descartando trabajo. El `.py` diffea limpio y el pipeline se corre encadenado.
+
+Llevan notebook los **pasos 2, 3 y 4**, que son los que la cátedra pide documentados y los que tienen
+algo que mostrar. Los pasos 1 y 5 no: uno es la herramienta de extracción y el otro copia archivos.
+
+Para que el notebook generado tenga celdas con sentido y no un bloque único, los scripts se escriben
+con separadores de celda del formato *percent*. **El archivo arranca con un `# %%` antes del
+docstring**: sin ese marcador, la vuelta `.ipynb → .py` se lo agrega sola y te deja un diff espurio.
+
+```python
+# %%
+"""
+Paso N — qué hace.
+"""
+
+# %% [markdown]
+# ## Carga de los tensores
+# Breve explicación de lo que hace el bloque.
+
+# %%
+import torch
+...
+```
+
+Generar o regenerar un notebook:
+
+```bash
+jupytext --to notebook --output notebooks/03_train_cvae.ipynb dev/03_train_cvae.py
+```
+
+Los notebooks se commitean **sin outputs** durante el desarrollo, y con outputs **solo en el commit
+de cada entrega**. Para no subirlos sin querer, instalar el filtro una vez por clon:
+
+```bash
+nbstripout --install --attributes .gitattributes
+```
+
+Si editaste algo en el notebook (pasa, sobre todo en Colab), hay que volcarlo al script antes de
+commitear: `jupytext --to py:percent --output dev/03_train_cvae.py notebooks/03_train_cvae.ipynb`,
+revisando el diff. Un notebook que quedó adelantado al script es un bug, no un estado válido.
+
+### Cómo se ejecutan los notebooks
+
+Preparación, **una vez por máquina** (el kernel no viene registrado y sin él la ejecución falla):
+
+```bash
+pip install -r dev/requirements.txt
+python -m ipykernel install --user --name texturas-vae --display-name "texturas-minecraft-vae"
+nbstripout --install --attributes .gitattributes
+```
+
+Después, **los pasos 2 y 4 los puede generar y ejecutar un agente solo**, sin intervención: son CPU
+y no dependen de Colab.
+
+```bash
+jupytext --to notebook --execute --output notebooks/02_preprocess_and_dataset.ipynb          dev/02_preprocess_and_dataset.py
+```
+
+Eso deja el notebook con outputs reales. En Windows escupe por stderr un warning de `zmq` sobre el
+event loop y otro sobre TCP sin cifrar: son ruido del kernel local, no fallas. Lo que importa es el
+código de salida.
+
+**El paso 3 no**: necesita GPU, o sea Colab, que pide sesión de navegador y login de Google. Ningún
+agente lo corre por vos.
+
+Nada se mueve a mano entre máquinas: **el repo es el medio de transporte**, no Drive. El notebook de
+Colab clona desde GitHub y llama a los scripts (ver abajo). Lo único manual es, una vez por entrega,
+bajar de Colab el `.ipynb` del paso 3 ya ejecutado (*File > Download .ipynb*) y dejarlo en
+`notebooks/`, porque sus outputs son parte del entregable y se generaron allá.
+
+Si no querés ni ese paso: hacé que `03_train_cvae.py` escriba sus métricas y gráficos a
+`data/results/`, y que el notebook del paso 4 —que sí corre local— los muestre. Así el entregable con
+outputs sale de una ejecución local y Colab queda solo como la GPU que entrena.
+
+### Entrenamiento en Google Colab
+
+El paso 3 corre en Colab por la GPU. El notebook ahí es un **driver**, no el lugar donde vive el
+código: se clona el repo y se invocan los scripts.
+
+```python
+!git clone https://github.com/sedeverino/texturas-minecraft-vae.git
+%cd texturas-minecraft-vae/dev
+!python 01_download_and_extract.py --download   # o subir data/ desde Drive
+!python 02_preprocess_and_dataset.py
+!python 03_train_cvae.py
+```
+
+Tres cosas que muerden en Colab:
+
+- **No instalar el `torch` pinneado.** Colab ya trae uno compilado contra su CUDA; forzar
+  `torch==2.5.1` es lento y puede romper la GPU. Instalar solo lo que falte (`pillow`, y nada más si
+  ya está). Los pines de `dev/requirements.txt` son para correr local.
+- **El runtime se muere y se lleva `data/`.** Los checkpoints de `data/model_save/` hay que copiarlos
+  a Drive o bajarlos antes de cerrar, o se pierde el entrenamiento.
+- **El dataset no está en el repo** (ver la sección 3). O se corre el paso 1 con `--download`, que
+  baja el cliente oficial y funciona en Colab, o se sube a Drive el `data/1.21.4-vae/` generado en
+  local: son 620 PNG de 16x16, pesa poco.
+
+### Formato de los commits
+
+```
+<area>: breve descripción de lo que se hizo
+```
+
+`area` sale de esta lista cerrada:
+
+| area | Para qué |
+|---|---|
+| `setup` | Estructura del repo, dependencias, configuración, hooks |
+| `dataset` | Paso 1: extracción de texturas y armado del catálogo |
+| `preprocesamiento` | Paso 2: tensores de imagen y vectores de condición |
+| `entrenamiento` | Paso 3: arquitectura y entrenamiento del CVAE |
+| `evaluacion` | Paso 4: métricas, muestreo del latente, gráficos |
+| `exportacion` | Paso 5: exportación del modelo a `prod/` |
+| `app` | La app de Streamlit y su despliegue |
+| `docs` | README, AGENTS.md, documentación del dataset, informe |
+| `fix` | Corrección de un bug, en cualquier área |
+
+Ejemplos:
+
+```
+dataset: agrega el recorte de cabezas de mobs
+entrenamiento: entrena el CVAE con 64 dimensiones latentes
+docs: documenta las reglas de deduplicacion
+fix: corrige el calculo de la KL en el paso 3
+app: arma la vista de interpolacion latente
+```
+
+La descripción va en castellano, en minúscula, sin punto final, y cuenta **qué se hizo** — no qué
+archivo se tocó, que eso ya lo dice el diff. Si el commit necesita más contexto (una decisión, un
+porqué), va en el cuerpo del mensaje, no estirando el título.
+
+---
+
+## 6. Convenciones al modificar el repo
 
 - **No renombrar `obtener_dataset.py`, `preparar_dataset_vae.py` ni `mob_heads.py`.** Forman una
   cadena de imports (`preparar_dataset_vae` → `obtener_dataset` → `mob_heads`) y un módulo que
@@ -198,7 +350,7 @@ echo '{"tool_input":{"command":"git push"}}' | bash .claude/hooks/check-critical
 
 ---
 
-## 6. Estado actual
+## 7. Estado actual
 
 Hecho: estructura del repo, paso 1 completo y verificado, documentación del dataset.
 
