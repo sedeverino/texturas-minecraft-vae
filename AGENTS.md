@@ -176,6 +176,26 @@ de una misma especie de mob están agrupadas a propósito para que no haya fuga 
 - Escribir en castellano (código, docstrings, commits, docs), como el resto del repo.
 - Archivos temporales fuera del repo, no en `data/`.
 
+### Archivos críticos: confirmar antes de publicar
+
+`AGENTS.md`, `CLAUDE.md` y `README.md` son los archivos que orientan a todo el que llega al repo.
+**Si un cambio los toca, antes de hacer `git push` hay que mostrarle al usuario el diff entre lo
+publicado y lo que está por subir, y esperar su confirmación.** No se publican cambios en estos tres
+archivos por iniciativa propia.
+
+Para Claude Code esto está automatizado: el hook `PreToolUse` de
+[`.claude/settings.json`](.claude/settings.json) corre
+[`.claude/hooks/check-critical-docs.sh`](.claude/hooks/check-critical-docs.sh) en cada `git push`,
+imprime el diff de esos tres archivos y fuerza el pedido de confirmación. Si el push no los toca, no
+interrumpe.
+
+**Otros agentes (Codex, Cursor, etc.) no ejecutan ese hook**: para ellos esta regla es la única
+garantía, así que respetarla a mano. El script se puede correr suelto para ver qué mostraría:
+
+```bash
+echo '{"tool_input":{"command":"git push"}}' | bash .claude/hooks/check-critical-docs.sh
+```
+
 ---
 
 ## 6. Estado actual
