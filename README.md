@@ -35,6 +35,10 @@ texturas de bloques y recortes frontales de cabezas de mobs. Los PNG se obtienen
 cliente del juego, de acuerdo con las condiciones de distribución de Mojang, por lo que el dataset
 no se versiona en este repo: se regenera con el paso 1.
 
+El [plan del dataset](docs/PLAN_DATASET.md) documenta las reglas de extracción, deduplicación y
+etiquetado. La [nota de la iteración](docs/ITERACION_DATASET.md) explica de dónde salen las muestras,
+cómo se prepararon y qué decisiones se tomaron para el VAE.
+
 Cada muestra conserva las etiquetas de su bloque o mob de referencia, su partición
 (entrenamiento / validación / prueba) y el hash SHA-256 de sus píxeles. Los atributos que sirven
 como **condición del VAE** son:
@@ -85,7 +89,9 @@ texturas-minecraft-vae/
 │   ├── model_save/                     # Checkpoint del modelo tras el entrenamiento
 │   └── results/                        # Métricas y gráficos de evaluación
 │
-└── docs/                           # Documentación del proyecto (informe y presentación)
+└── docs/                           # Documentación del proyecto
+    ├── PLAN_DATASET.md                 # Reglas de extracción, deduplicación y etiquetado
+    └── ITERACION_DATASET.md            # Nota de la iteración en que se preparó el dataset
 ```
 
 ---
