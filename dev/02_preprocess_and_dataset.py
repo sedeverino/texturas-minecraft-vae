@@ -68,11 +68,26 @@ MARCADORES = ("AGENTS.md", "data", "dev")
 
 def raiz_del_repo():
     """Sube desde el script (o desde el directorio actual, en notebook) hasta la raíz."""
-    base = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd().resolve()
+    como_script = "__file__" in globals()
+    base = Path(__file__).resolve().parent if como_script else Path.cwd().resolve()
     for carpeta in (base, *base.parents):
         if all((carpeta / marcador).exists() for marcador in MARCADORES):
             return carpeta
-    raise RuntimeError(f"No se encontró la raíz del repo subiendo desde {base}")
+
+    if como_script:
+        salida = "Correr el script desde el repo:\n    cd dev && python 02_preprocess_and_dataset.py"
+    else:
+        # Como notebook no hay __file__, así que la raíz se busca desde el directorio de
+        # trabajo, que es el del propio notebook: si el notebook quedó fuera del repo,
+        # no hay ningún marcador arriba y la búsqueda no encuentra nada.
+        salida = ("Como notebook, la raíz se busca desde el directorio del notebook, así que "
+                  "tiene que estar dentro del repo. Generarlo en notebooks/:\n"
+                  "    jupytext --to notebook --execute "
+                  "--output notebooks/02_preprocess_and_dataset.ipynb "
+                  "dev/02_preprocess_and_dataset.py")
+    raise RuntimeError(
+        f"No se encontró la raíz del repo subiendo desde {base}: ninguna carpeta de esa rama "
+        f"tiene {', '.join(MARCADORES)}.\n{salida}")
 
 
 def edicion_vae(data):
