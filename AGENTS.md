@@ -29,7 +29,7 @@ de Minecraft de 16x16 RGBA.
 | Desplegada en hosting gratuito (se recomienda Streamlit Cloud), con la URL en el README | pendiente |
 | Estructura `data/` + `dev/` + `prod/` | hecho |
 | `prod/` con `app.py`, `utils.py`, `requirements.txt`, `README.md` y el modelo entrenado | faltan `prod/README.md` y el modelo |
-| Notebooks que documenten preprocesamiento, entrenamiento y evaluación | `notebooks/` vacío |
+| Notebooks que documenten preprocesamiento, entrenamiento y evaluación | hecho el del paso 2; faltan los de los pasos 3 y 4 |
 | Presentación final en PowerPoint (15 min) con demo en vivo | pendiente |
 
 > El PDF que tenemos es la edición con fechas de 2025 (mayo–junio). **No tomar esas fechas como las
@@ -151,6 +151,16 @@ El paso 2 arma el vector de condición desde `nodes.jsonl`:
 | `is_head` | bool | 64 cabezas de mobs + 14 caras de bloque con rostro central (78 positivos) |
 | `is_brick` | bool | 16 caras de ladrillo con juntas en hiladas |
 | `is_planks` | bool | 12 texturas de la familia de tablas |
+
+Ojo con dónde vive cada cosa en `nodes.jsonl`: `mean_rgb` y `split` están al tope de cada registro,
+pero los tres flags están **anidados en `properties`** (`registro["properties"]["is_head"]`).
+
+El paso 2 deja en `data/tensors/` un archivo por split (`train.pt`, `val.pt`, `test.pt`) y un
+`manifest.json`. Cada archivo es un diccionario con `imagenes` de forma `(N, 4, 16, 16)` en 0–1,
+`condiciones` de forma `(N, 6)` —`[mean_r, mean_g, mean_b, is_head, is_brick, is_planks]`—, los `ids`
+y los nombres de los campos. Son tensores y **no** objetos `TensorDataset`: `torch.load` usa
+`weights_only=True` por defecto desde torch 2.6 y un `TensorDataset` pickleado no carga sin bajar esa
+guarda. La función `cargar_split()` del paso 2 los lee y devuelve el `TensorDataset` armado.
 
 Respetar **el split que ya trae el catálogo**. No re-splitear: las texturas idénticas y las variantes
 de una misma especie de mob están agrupadas a propósito para que no haya fuga entre particiones.
@@ -354,7 +364,8 @@ echo '{"tool_input":{"command":"git push"}}' | bash .claude/hooks/check-critical
 
 ## 7. Estado actual
 
-Hecho: estructura del repo, paso 1 completo y verificado, documentación del dataset.
+Hecho: estructura del repo, pasos 1 y 2 completos y verificados con su notebook, documentación del
+dataset.
 
-Pendiente, en orden: pasos 2 a 5, notebooks, `prod/app.py` y `prod/utils.py` reales,
-`prod/README.md`, deploy en Streamlit Cloud con la URL en el README, presentación final.
+Pendiente, en orden: pasos 3 a 5, notebooks de los pasos 3 y 4, `prod/app.py` y `prod/utils.py`
+reales, `prod/README.md`, deploy en Streamlit Cloud con la URL en el README, presentación final.

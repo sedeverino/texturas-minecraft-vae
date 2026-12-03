@@ -143,7 +143,8 @@ python 04_evaluate_model.py           # Evalúa y guarda métricas y muestras
 python 05_export_model.py             # Copia el modelo a prod/model_files/
 ```
 
-Cada paso puede ejecutarse también como notebook desde `notebooks/`.
+Los pasos 2, 3 y 4 pueden ejecutarse también como notebook desde `notebooks/`. Los pasos 1 y 5 no
+llevan notebook: uno es la herramienta de extracción y el otro copia archivos.
 
 ---
 
@@ -175,6 +176,5 @@ La app queda disponible en `http://localhost:8501`.
 
 ## Estado
 
-🚧 Proyecto en desarrollo. El paso 1 (obtención del dataset) está completo y funcional; los pasos 2
-a 5 y la app de `prod/` están como esqueleto. Las métricas y resultados se completan a medida que
-avanza el entrenamiento.
+🚧 Proyecto en desarrollo. Qué paso está hecho y qué falta se lleva en un solo lugar, para que no se
+desincronice: **[AGENTS.md, sección 7](AGENTS.md#7-estado-actual)**.
